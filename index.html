@@ -78,15 +78,27 @@ aside .box,aside details{margin:0 0 12px}aside .soon,aside .soon div div{grid-te
 @media(min-width:1000px){.week{grid-template-columns:repeat(7,minmax(0,1fr))}.wday{display:block;padding:6px}.wday>div{display:block;margin-top:6px}.wl{margin-bottom:6px;padding:6px}}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--line);border-radius:12px;padding:4px;margin:8px 0}
 .seg button{border:0;background:transparent;padding:6px}.seg button.on{background:var(--card);font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.two>.box{margin:0;min-width:0}
+@media(max-width:700px){.two{grid-template-columns:1fr}}
+.rbox{display:flex;flex-direction:column}.rbox textarea{flex:1;min-height:180px}
 </style></head><body>
 <header><span class="sp"></span><button id="bk">Копия данных</button></header>
 <main id="H">
+ <div class="seg" id="hseg"></div>
+ <section data-hv="habits">
  <div class="bar"><button id="prev" aria-label="Предыдущий месяц">‹</button><b id="mon" class="ttl" style="min-width:180px"></b><button id="next" aria-label="Следующий месяц">›</button><button id="now">Сегодня</button><span class="sp"></span><button class="pri" id="addH">Добавить привычку</button></div>
  <div class="top"><div class="box" id="cal"></div><div class="box goal"><div class="ttl">Цель месяца</div><div id="goals"></div><div class="gl"><input type="text" id="gnew" placeholder="Новая цель" aria-label="Новая цель"><button id="gadd">Добавить</button></div></div></div>
  <div class="box" id="khatm"></div>
  <div class="scroll" id="grid"></div>
- <details><summary id="repT"></summary><textarea id="rep" placeholder="Как прошёл день?"></textarea></details>
- <details><summary>Сон</summary><div class="bar"><button class="pri" data-s="b">Ложусь спать</button><button class="pri" data-s="w">Проснулась</button><button data-s="n" id="napb"></button></div><p class="meta" id="smsg" role="status"></p><div id="sform"></div><div id="sstat"></div></details>
+ </section>
+ <section data-hv="day">
+  <div class="bar"><button data-d="-1" aria-label="Предыдущий день">‹</button><b id="dayT" class="ttl" style="min-width:180px"></b><button data-d="1" aria-label="Следующий день">›</button><button data-d="0">Сегодня</button></div>
+  <div class="two">
+   <div class="box"><b>Сон</b><div class="bar"><button class="pri" data-s="b">Ложусь спать</button><button class="pri" data-s="w">Проснулась</button><button data-s="n" id="napb"></button></div><p class="meta" id="smsg" role="status"></p><div id="sform"></div></div>
+   <div class="box rbox"><b id="repT"></b><textarea id="rep" placeholder="Как прошёл день?" aria-label="Отчёт дня"></textarea></div>
+  </div>
+  <details open><summary>Статистика сна за месяц</summary><div id="sstat"></div></details>
+ </section>
 </main>
 <main id="L" hidden>
  <div class="bar"><h2 id="todayT" style="margin:0"></h2><span class="sp"></span><button id="addD">Добавить дедлайн</button><button class="pri" id="addL">Добавить урок</button></div>
@@ -215,6 +227,10 @@ function habits(){
  $('cal').innerHTML=`<div class="cal">${WD.map(w=>`<b>${w}</b>`).join('')}${'<span></span>'.repeat(wd(days[0]))}${days.map(d=>`<button data-go="${d}" class="${d===TODAY?'pri':''}">${+d.slice(8)}</button>`).join('')}</div>`;
  goals();
  khatm();sleepForm();sleepStats();
+ if(S.hsub!=='day')S.hsub='habits';
+ $('hseg').innerHTML=[['habits','Привычки'],['day','Мой день']].map(([k,n])=>`<button data-hs="${k}" class="${S.hsub===k?'on':''}">${n}</button>`).join('');
+ document.querySelectorAll('[data-hv]').forEach(e=>e.hidden=e.dataset.hv!==S.hsub);
+ $('dayT').textContent=human(sel);
  $('repT').textContent='Отчёт дня: '+human(sel)+', '+dayPct(sel)+'%';
  if(document.activeElement!==$('rep'))$('rep').value=S.reports[sel]||'';
 }
@@ -284,7 +300,7 @@ function goToday(){
  TODAY=iso(new Date());sel=TODAY;wk=add(TODAY,-wd(TODAY));view=parse(TODAY);view.setDate(1);generate();render();showToday();
 }
 function showToday(){
- if(S.tab!=='H'||iso(view).slice(0,7)!==TODAY.slice(0,7))return;
+ if(S.tab!=='H'||S.hsub==='day'||iso(view).slice(0,7)!==TODAY.slice(0,7))return;
  $('grid').scrollLeft=0;const d=add(TODAY,-3);scrollDay(d.slice(0,7)===TODAY.slice(0,7)?d:iso(view));
 }
 let wk=add(TODAY,-wd(TODAY));
@@ -353,7 +369,9 @@ document.addEventListener('click',e=>{
  else if(a.nx){night(sel).n.splice(+a.nx,1);save();render()}
  else if(a.gx){goalList().splice(+a.gx,1);save();goals()}
  else if(a.l)lessonForm(lesson(a.l));
- else if(a.day){sel=a.day;render();$('rep').closest('details').open=true}
+ else if(a.day){sel=a.day;S.hsub='day';save();render();scrollTo(0,0)}
+ else if(a.hs){S.hsub=a.hs;save();render();showToday()}
+ else if(a.d!==undefined){$('rep').blur();sel=+a.d?add(sel,+a.d):TODAY;view=parse(sel);view.setDate(1);$('smsg').textContent='';render()}
  else if(a.go){sel=a.go;$('dlg').close();render();scrollDay(sel)}
  else if(a.star){const l=lesson(a.star);l.star=l.star?0:1;save();render()}
  else if(a.sq){const[id,n]=a.sq.split('|'),l=lesson(id);l.filled=l.filled===+n?n-1:+n;save();render()}
