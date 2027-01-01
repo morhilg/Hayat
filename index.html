@@ -81,12 +81,13 @@ aside .box,aside details{margin:0 0 12px}aside .soon,aside .soon div div{grid-te
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.two>.box{margin:0;min-width:0}
 @media(max-width:700px){.two{grid-template-columns:1fr}}
 .rbox{display:flex;flex-direction:column}.rbox textarea{flex:1;min-height:180px}
+button:disabled{opacity:.35}
 </style></head><body>
 <header><span class="sp"></span><button id="bk">Копия данных</button></header>
 <main id="H">
  <div class="seg" id="hseg"></div>
  <section data-hv="habits">
- <div class="bar"><button id="prev" aria-label="Предыдущий месяц">‹</button><b id="mon" class="ttl" style="min-width:180px"></b><button id="next" aria-label="Следующий месяц">›</button><button id="now">Сегодня</button><span class="sp"></span><button class="pri" id="addH">Добавить привычку</button></div>
+ <div class="bar"><button id="prev" aria-label="Предыдущий месяц">‹</button><b id="mon" class="ttl" style="min-width:180px"></b><button id="next" aria-label="Следующий месяц">›</button><button id="now">Сегодня</button><span class="sp"></span><button id="order">Порядок привычек</button><button class="pri" id="addH">Добавить привычку</button></div>
  <div class="top"><div class="box" id="cal"></div><div class="box goal"><div class="ttl">Цель месяца</div><div id="goals"></div><div class="gl"><input type="text" id="gnew" placeholder="Новая цель" aria-label="Новая цель"><button id="gadd">Добавить</button></div></div></div>
  <div class="box" id="khatm"></div>
  <div class="scroll" id="grid"></div>
@@ -159,6 +160,10 @@ function goalList(){
 }
 function goals(){$('goals').innerHTML=goalList().map((g,i)=>`<div class="gl"><b>${i+1}.</b><input type="checkbox" data-gc="${i}" aria-label="Выполнено" ${g.d?'checked':''}><input type="text" data-gt="${i}" aria-label="Цель ${i+1}" value="${esc(g.t)}"><button data-gx="${i}" aria-label="Удалить цель">×</button></div>`).join('')}
 function addGoal(){const t=$('gnew').value.trim();if(!t)return;goalList().push({t,d:0});$('gnew').value='';save();goals()}
+function orderList(){
+ const n=S.habits.length;
+ $('ord').innerHTML=S.habits.map((h,i)=>`<div class="gl"><span style="flex:1;overflow-wrap:anywhere">${esc(h.name)}</span><button type="button" data-mv="${i}|-1" aria-label="Выше: ${esc(h.name)}" ${i?'':'disabled'}>↑</button><button type="button" data-mv="${i}|1" aria-label="Ниже: ${esc(h.name)}" ${i<n-1?'':'disabled'}>↓</button></div>`).join('')||'<p class="meta">Привычек пока нет.</p>';
+}
 function habitView(x){
  modal(`<h2>${esc(x.name)}</h2><p class="mot">${esc(x.why)||'Здесь пока пусто. Нажмите «Изменить» и напишите, зачем вам эта привычка.'}</p><button type="button" id="edit">Изменить</button>`);
  $('edit').onclick=()=>{$('dlg').close();habitForm(x)};
@@ -361,6 +366,8 @@ document.addEventListener('click',e=>{
  else if(t.id==='prev'||t.id==='next'){view.setMonth(view.getMonth()+(t.id==='next'?1:-1));sel=iso(view).slice(0,7)===TODAY.slice(0,7)?TODAY:iso(view);$('grid').scrollLeft=0;render()}
  else if(t.id==='kh')khatmForm();
  else if(t.id==='addH')habitForm();
+ else if(t.id==='order'){modal('<h2>Порядок привычек</h2><div id="ord"></div>');orderList()}
+ else if(a.mv){const[i,k]=a.mv.split('|').map(Number);[S.habits[i],S.habits[i+k]]=[S.habits[i+k],S.habits[i]];save();orderList();render()}
  else if(t.id==='addL')lessonForm();
  else if(t.id==='bk')backup();
  else if(a.h)habitView(S.habits.find(h=>h.id===a.h));
