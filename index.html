@@ -200,12 +200,14 @@ function sleepStats(){
  <b>Часы сна</b><div class="meta"><span><i class="key" style="background:#12a0a0"></i>ночной</span><span><i class="key" style="background:#e9a23b"></i>дополнительный</span><span>пунктир: цель</span></div><div class="sc"><svg width="${W}" height="185" viewBox="0 0 ${W} 185">${bars}<path d="M40 ${Y(goal)}H${W}" stroke="var(--ink)" stroke-dasharray="5 5" opacity=".5"/>${nums}</svg></div>
  <b>Время отбоя и подъёма</b><div class="meta"><span><i class="key" style="background:#7e6b99"></i>отбой</span><span><i class="key" style="background:#e0772f"></i>подъём</span><span>пунктир: цель</span></div><div class="sc"><svg width="${W}" height="185" viewBox="0 0 ${W} 185">${grid}${series('b','#7e6b99')}${series('w','#e0772f')}${nums}</svg></div>`;
 }
+let armed='';
 function sleepPress(k){
  const now=new Date(),t=pad(now.getHours())+':'+pad(now.getMinutes()),td=iso(now);let msg;
  if(k==='add'){night(sel).n.push({a:'',b:''})}
  else if(k==='n'){const p=openNap();if(p){p.b=t;msg='Доп. сон закончен в '+t}else{night(td).n.push({a:t,b:''});msg='Доп. сон начат в '+t}}
  else{const d=k==='b'&&now.getHours()>=12?add(td,1):td,x=night(d);
-  if(x[k]&&!confirm('Уже записано '+x[k]+'. Заменить на '+t+'?'))return;
+  if(x[k]&&armed!==d+k){armed=d+k;$('smsg').textContent='Уже записано '+x[k]+'. Нажмите ещё раз, чтобы заменить на '+t+'.';return}
+  armed='';
   x[k]=t;msg=(k==='b'?'Отбой':'Подъём')+' записан: '+t+' (пробуждение: '+human(d)+')'}
  if(msg)$('smsg').textContent=msg;
  save();render();
@@ -242,7 +244,7 @@ function habits(){
 }
 
 /* уроки */
-const matches=(l,d)=>l.days.length?l.days.includes(wd(d)):d===l.date;
+const matches=(l,d)=>l.days.length?l.days.includes(wd(d))&&(!l.until||d<=l.until):d===l.date;
 function generate(){
  S.lessons.forEach(l=>{
   for(let d=add(l.gen,1);d<=TODAY;d=add(d,1)) if(!l.arch&&matches(l,d)&&!(l.total&&l.filled>=l.total)&&!(d in l.occ)) l.occ[d]=0;
@@ -257,7 +259,7 @@ function numFor(l,d){
  else{i=keys.filter(k=>k>=from).length;for(let x=add(l.gen,1);x<d;x=add(x,1))if(matches(l,x)&&x>=from&&!(x in l.occ))i++}
  return n+i>0?n+i:'';
 }
-const tm=l=>l.start?l.start+(l.end?'–'+l.end:''):l.end?'до '+l.end:'';
+const tm=l=>l.days.length&&l.until?'до '+parse(l.until).toLocaleDateString('ru',{day:'numeric',month:'long'}):'';
 function curDate(l){
  const open=Object.keys(l.occ).filter(k=>!l.occ[k]).sort()[0];if(open)return open;
  let d=add(l.gen,1);for(let i=0;i<400&&!matches(l,d);i++)d=add(d,1);return d;
@@ -269,7 +271,7 @@ function card({l,d,done},future){
 }
 function lessons(){
  $('todayT').textContent='Сегодня, '+new Date().toLocaleDateString('ru',{day:'numeric',month:'long'});
- const all=items(), sort=(a,b)=>(b.l.star?1:0)-(a.l.star?1:0)||a.d.localeCompare(b.d)||(a.l.start||'99').localeCompare(b.l.start||'99');
+ const all=items(), sort=(a,b)=>(b.l.star?1:0)-(a.l.star?1:0)||a.d.localeCompare(b.d);
  const tags=[...new Set(S.lessons.filter(l=>!l.arch).map(l=>l.tag))];if(!tags.includes(tagF))tagF='';
  $('chips').innerHTML=tags.length>1?['',...tags].map(t=>`<button data-f="${esc(t)}" class="${t===tagF?'on':''}">${t?esc(t):'Все'}</button>`).join(''):'';
  const mine=all.filter(o=>!tagF||o.l.tag===tagF).sort(sort);
@@ -316,9 +318,8 @@ function week(){
  let h=`<div class="bar" style="margin:0 0 8px"><button data-wk="-7" aria-label="Предыдущая неделя">‹</button><b>${f(wk)} – ${f(add(wk,6))}</b><button data-wk="7" aria-label="Следующая неделя">›</button><span class="sp"></span><button data-wk="0">Эта неделя</button></div><div class="week">`;
  for(let i=0;i<7;i++){const d=add(wk,i);
   const list=S.lessons.filter(l=>(!tagF||l.tag===tagF)&&(d in l.occ||(!l.arch&&d>TODAY&&d>l.gen&&matches(l,d)&&!(l.total&&l.filled>=l.total))));
-  list.sort((a,b)=>(a.start||'99').localeCompare(b.start||'99'));
   h+=`<div class="wday ${d===TODAY?'today':''}"><b>${WD[i]} ${+d.slice(8)}</b><div>`+(list.map(l=>{const done=l.occ[d],n=numFor(l,d),box=d in l.occ&&d<=TODAY;
-   return `<label class="wl ${done?'done':''}" style="--h:${hue(l.tag)}">${box?`<input type="checkbox" data-o="${l.id}|${d}" ${done?'checked':''}>`:''}<span><span class="t">${esc(l.title)}${n?' №'+esc(n):''}</span>${tm(l)?`<br><small>${tm(l)}</small>`:''}<br><span class="tag">${esc(l.tag)}</span>${!done&&d<TODAY?' <small class="late">не пройден</small>':''}</span></label>`}).join('')||'<span class="meta">—</span>')+'</div></div>';
+   return `<label class="wl ${done?'done':''}" style="--h:${hue(l.tag)}">${box?`<input type="checkbox" data-o="${l.id}|${d}" ${done?'checked':''}>`:''}<span><span class="t">${esc(l.title)}${n?' №'+esc(n):''}</span><br><span class="tag">${esc(l.tag)}</span>${!done&&d<TODAY?' <small class="late">не пройден</small>':''}</span></label>`}).join('')||'<span class="meta">—</span>')+'</div></div>';
  }
  $('week').innerHTML=h+'</div>';
 }
@@ -331,7 +332,7 @@ function modal(html,onSave,onDel){
  const d=$('dlg');
  d.innerHTML=`<form method="dialog">${html}<div class="bar">${onDel?'<button type="button" id="del">Удалить</button>':''}<span class="sp"></span><button value="x" formnovalidate>Закрыть</button>${onSave?'<button class="pri" value="ok">Сохранить</button>':''}</div></form>`;
  d.returnValue='';d.onclose=()=>{if(d.returnValue==='ok'){onSave(d.firstChild.elements);save();generate();render()}};
- if(onDel)$('del').onclick=()=>{if(confirm('Удалить вместе с историей?')){onDel();save();d.close();render()}};
+ if(onDel){let sure=false;$('del').onclick=()=>{if(!sure){sure=true;$('del').textContent='Точно удалить вместе с историей?';$('del').style.color='#d9534f';return}onDel();save();d.close();render()}}
  d.showModal();
 }
 function habitForm(x){
@@ -344,14 +345,15 @@ function lessonForm(l){
  const cur=l&&curDate(l),shown=String((l&&(l.auto?numFor(l,cur):l.num))??'');
  modal(`<label>Задача<input name="t" required placeholder="Посмотреть видео" value="${esc(l?.title)}"></label><label>Тег<input name="tag" required list="tags" placeholder="арабский" value="${esc(l?.tag)}"></label><datalist id="tags">${tags.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
  <p>Повторять по дням (ничего не выбрано = разовый урок)</p><div class="days">${WD.map((w,i)=>`<label>${w}<br><input type="checkbox" name="d${i}" ${l?.days.includes(i)?'checked':''}></label>`).join('')}</div>
- <label>Дата разового урока или начало повторов<input type="date" name="date" required value="${l?.date||TODAY}"></label><div class="two"><label>Начало<input type="time" name="start" value="${l?.start||''}"></label><label>Окончание<input type="time" name="end" value="${l?.end||''}"></label></div><label>Номер урока<input name="num" inputmode="numeric" value="${esc(shown)}"></label><label><input type="checkbox" name="auto" ${l?.auto?'checked':''}> Автоматическая нумерация: каждое следующее занятие получает следующий номер</label><label>Ссылка<input name="url" type="url" placeholder="https://" value="${esc(l?.url)}"></label><label>Описание<input name="desc" value="${esc(l?.desc)}"></label>
+ <label>Дата разового урока или начало повторов<input type="date" name="date" required value="${l?.date||TODAY}"></label><label>Повторять до, включительно (пусто = без окончания)<input type="date" name="until" value="${l?.until||''}"></label><label>Номер урока<input name="num" inputmode="numeric" value="${esc(shown)}"></label><label><input type="checkbox" name="auto" ${l?.auto?'checked':''}> Автоматическая нумерация: каждое следующее занятие получает следующий номер</label><label>Ссылка<input name="url" type="url" placeholder="https://" value="${esc(l?.url)}"></label><label>Описание<input name="desc" value="${esc(l?.desc)}"></label>
  <label>Если это курс, сколько в нём уроков<input name="total" type="number" min="1" max="500" value="${l?.total||''}"></label>`,
-  f=>{const v={title:f.t.value.trim(),tag:f.tag.value.trim(),days:WD.map((_,i)=>i).filter(i=>f['d'+i].checked),date:f.date.value,num:f.num.value.trim(),start:f.start.value,end:f.end.value,auto:f.auto.checked,url:f.url.value,desc:f.desc.value,total:+f.total.value||0};
+  f=>{const v={title:f.t.value.trim(),tag:f.tag.value.trim(),days:WD.map((_,i)=>i).filter(i=>f['d'+i].checked),date:f.date.value,num:f.num.value.trim(),until:f.until.value&&f.until.value<f.date.value?f.date.value:f.until.value,auto:f.auto.checked,url:f.url.value,desc:f.desc.value,total:+f.total.value||0};
    if(!l){S.lessons.push({id:uid(),star:0,filled:0,occ:{},gen:add(v.date,-1),from:v.date,...v});return}
    if(v.auto&&l.auto&&v.num===shown)v.num=l.num;else v.from=cur;
    const changed=v.date!==l.date||v.days.join()!==l.days.join();
    if(changed){const moved=v.date!==l.date;Object.keys(l.occ).forEach(d=>{if(!l.occ[d]&&(d===TODAY||(!l.days.length&&moved)||(!l.days.length&&v.days.length)))delete l.occ[d]});l.gen=moved&&v.date>TODAY?add(v.date,-1):moved&&!v.days.length?add(v.date,-1):add(v.date>TODAY?v.date:TODAY,-1)}
-   Object.assign(l,v);l.filled=Math.min(l.filled,v.total)},
+   const ch=v.until!==(l.until||'');Object.assign(l,v);
+   if(ch){Object.keys(l.occ).forEach(d=>{if(!l.occ[d]&&l.days.length&&l.until&&d>l.until)delete l.occ[d]});if(l.gen===TODAY)l.gen=add(TODAY,-1)}l.filled=Math.min(l.filled,v.total)},
   l&&(()=>{S.lessons=S.lessons.filter(x=>x!==l)}));
 }
 const lesson=id=>S.lessons.find(l=>l.id===id);
@@ -405,7 +407,7 @@ function scrollDay(d){const c=document.querySelector(`[data-day="${d}"]`);if(c)$
 function backup(){
  modal(`<h2>Копия данных</h2><p>Сохраняйте копию хотя бы раз в месяц.</p><button type="button" id="exp">Скачать копию</button><label>Восстановить из файла (заменит текущие данные)<input type="file" id="imp" accept=".json"></label>`);
  $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='ritm-'+TODAY+'.json';a.click()};
- $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.habits)||!Array.isArray(d.lessons))throw 0;if(confirm('Заменить текущие данные?')){S={goals:{},auto:{},khatm:null,sleep:{},sg:{b:'23:00',w:'05:30'},deadlines:[],...d};save();generate();render();$('dlg').close()}}catch(x){alert('Это не файл копии приложения')}};
+ $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.habits)||!Array.isArray(d.lessons))throw 0;{S={goals:{},auto:{},khatm:null,sleep:{},sg:{b:'23:00',w:'05:30'},deadlines:[],...d};save();generate();render();$('dlg').close()}}catch(x){alert('Это не файл копии приложения')}};
 }
 let away=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){away=Date.now();return}if(iso(new Date())!==TODAY||(away&&Date.now()-away>18e5))goToday()});
