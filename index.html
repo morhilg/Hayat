@@ -82,12 +82,13 @@ aside .box,aside details{margin:0 0 12px}aside .soon,aside .soon div div{grid-te
 @media(max-width:700px){.two{grid-template-columns:1fr}}
 .rbox{display:flex;flex-direction:column}.rbox textarea{flex:1;min-height:180px}
 button:disabled{opacity:.35}
+.ord{min-height:30px;padding:0 8px;margin-left:4px;color:#fff;background:transparent;border:1px solid #ffffff80}
 </style></head><body>
 <header><span class="sp"></span><button id="bk">Копия данных</button></header>
 <main id="H">
  <div class="seg" id="hseg"></div>
  <section data-hv="habits">
- <div class="bar"><button id="prev" aria-label="Предыдущий месяц">‹</button><b id="mon" class="ttl" style="min-width:180px"></b><button id="next" aria-label="Следующий месяц">›</button><button id="now">Сегодня</button><span class="sp"></span><button id="order">Порядок привычек</button><button class="pri" id="addH">Добавить привычку</button></div>
+ <div class="bar"><button id="prev" aria-label="Предыдущий месяц">‹</button><b id="mon" class="ttl" style="min-width:180px"></b><button id="next" aria-label="Следующий месяц">›</button><button id="now">Сегодня</button><span class="sp"></span><button class="pri" id="addH">Добавить привычку</button></div>
  <div class="top"><div class="box" id="cal"></div><div class="box goal"><div class="ttl">Цель месяца</div><div id="goals"></div><div class="gl"><input type="text" id="gnew" placeholder="Новая цель" aria-label="Новая цель"><button id="gadd">Добавить</button></div></div></div>
  <div class="box" id="khatm"></div>
  <div class="scroll" id="grid"></div>
@@ -218,7 +219,7 @@ function habits(){
  const tot=(id,goal)=>{const n=days.filter(d=>S.marks[id+'|'+d]).length,g=goal||days.length,p=Math.min(100,Math.round(100*n/g));tc+=Math.min(n,g);tg+=g;return `<td class="sum">${n}</td><td class="sum">${g}</td><td style="min-width:130px"><progress max="100" value="${p}" style="width:80px"></progress> ${p}%</td>`};
  const blank='<td></td><td></td><td></td>';
  const line=(label,f,cl='')=>`<tr><th class="name cap">${label}</th>${days.map(d=>`<td class="d ${cl}">${f(d)}</td>`).join('')}${blank}</tr>`;
- let h='<table><thead><tr><th class="name">Ежедневные привычки</th>'+weeks.map((w,i)=>`<th colspan="${w.length}" style="background:var(--w${i})">${w.length<3?'Н.':'Неделя'} ${i+1}</th>`).join('')+'<th colspan="3" class="cap">Прогресс за месяц</th></tr><tr><th class="name">'+human(TODAY)+'</th>'+days.map(d=>`<th class="${cls(d)}" style="background:var(--w${wi(d)})" data-day="${d}">${WD[wd(d)]}<br><b>${+d.slice(8)}</b></th>`).join('')+'<th>Всего</th><th>Цель</th><th>Прогресс</th></tr></thead>';
+ let h='<table><thead><tr><th class="name">Привычки <button id="order" class="ord" aria-label="Порядок привычек">⇅</button></th>'+weeks.map((w,i)=>`<th colspan="${w.length}" style="background:var(--w${i})">${w.length<3?'Н.':'Неделя'} ${i+1}</th>`).join('')+'<th colspan="3" class="cap">Прогресс за месяц</th></tr><tr><th class="name">'+human(TODAY)+'</th>'+days.map(d=>`<th class="${cls(d)}" style="background:var(--w${wi(d)})" data-day="${d}">${WD[wd(d)]}<br><b>${+d.slice(8)}</b></th>`).join('')+'<th>Всего</th><th>Цель</th><th>Прогресс</th></tr></thead>';
  h+=S.habits.map(x=>`<tr><th class="name" data-h="${x.id}">${esc(x.name)} <span style="color:var(--mut)">›</span></th>`+days.map(d=>`<td class="${cls(d)}">${ck(x.id,d,x.name)}</td>`).join('')+tot(x.id,x.goal)+'</tr>').join('');
  h+=`<tr class="qh"><th class="name">Коран</th><td colspan="${days.length+3}">страницы после каждого намаза</td></tr>`;
  h+=PR.map((p,i)=>`<tr class="qr"><th class="name">${p}</th>`+days.map(d=>`<td class="${cls(d)}"><input type="number" min="0" inputmode="numeric" placeholder="${plan(i,d)||'стр'}" aria-label="${p}, страницы, ${d}" data-p="q${i}|${d}" value="${esc(S.pages['q'+i+'|'+d])}">${ck('q'+i,d,p)}</td>`).join('')+tot('q'+i)+'</tr>').join('');
@@ -256,6 +257,7 @@ function numFor(l,d){
  else{i=keys.filter(k=>k>=from).length;for(let x=add(l.gen,1);x<d;x=add(x,1))if(matches(l,x)&&x>=from&&!(x in l.occ))i++}
  return n+i>0?n+i:'';
 }
+const tm=l=>l.start?l.start+(l.end?'–'+l.end:''):l.end?'до '+l.end:'';
 function curDate(l){
  const open=Object.keys(l.occ).filter(k=>!l.occ[k]).sort()[0];if(open)return open;
  let d=add(l.gen,1);for(let i=0;i<400&&!matches(l,d);i++)d=add(d,1);return d;
@@ -263,11 +265,11 @@ function curDate(l){
 const items=()=>S.lessons.flatMap(l=>Object.entries(l.occ).map(([d,done])=>({l,d,done})));
 function card({l,d,done},future){
  const late=!done&&d<TODAY, url=/^https?:\/\//i.test(l.url)?l.url:'';
- return `<div class="task ${done?'done':''}">${future?'':`<input type="checkbox" data-o="${l.id}|${d}" aria-label="Выполнено" ${done?'checked':''}>`}<button class="star ${l.star?'on':''}" data-star="${l.id}" aria-label="Важное">${l.star?'★':'☆'}</button><div class="body"><div class="t">${esc(l.title)}${numFor(l,d)?' №'+esc(numFor(l,d)):''}</div><div class="meta"><span class="${late?'late':''}">${late?'Просрочено, ':''}${human(d)}</span></div><div class="meta"><span class="tag" style="--h:${hue(l.tag)}">${esc(l.tag)}</span>${url?`<a href="${esc(url)}" target="_blank" rel="noopener">Открыть урок</a>`:''}</div>${l.desc?`<div class="meta">${esc(l.desc)}</div>`:''}</div><button class="ed" data-l="${l.id}" aria-label="Изменить">✎</button></div>`;
+ return `<div class="task ${done?'done':''}">${future?'':`<input type="checkbox" data-o="${l.id}|${d}" aria-label="Выполнено" ${done?'checked':''}>`}<button class="star ${l.star?'on':''}" data-star="${l.id}" aria-label="Важное">${l.star?'★':'☆'}</button><div class="body"><div class="t">${esc(l.title)}${numFor(l,d)?' №'+esc(numFor(l,d)):''}</div><div class="meta"><span class="${late?'late':''}">${late?'Просрочено, ':''}${human(d)}${tm(l)?', '+tm(l):''}</span></div><div class="meta"><span class="tag" style="--h:${hue(l.tag)}">${esc(l.tag)}</span>${url?`<a href="${esc(url)}" target="_blank" rel="noopener">Открыть урок</a>`:''}</div>${l.desc?`<div class="meta">${esc(l.desc)}</div>`:''}</div><button class="ed" data-l="${l.id}" aria-label="Изменить">✎</button></div>`;
 }
 function lessons(){
  $('todayT').textContent='Сегодня, '+new Date().toLocaleDateString('ru',{day:'numeric',month:'long'});
- const all=items(), sort=(a,b)=>(b.l.star?1:0)-(a.l.star?1:0)||a.d.localeCompare(b.d);
+ const all=items(), sort=(a,b)=>(b.l.star?1:0)-(a.l.star?1:0)||a.d.localeCompare(b.d)||(a.l.start||'99').localeCompare(b.l.start||'99');
  const tags=[...new Set(S.lessons.filter(l=>!l.arch).map(l=>l.tag))];if(!tags.includes(tagF))tagF='';
  $('chips').innerHTML=tags.length>1?['',...tags].map(t=>`<button data-f="${esc(t)}" class="${t===tagF?'on':''}">${t?esc(t):'Все'}</button>`).join(''):'';
  const mine=all.filter(o=>!tagF||o.l.tag===tagF).sort(sort);
@@ -291,7 +293,7 @@ function lessons(){
   let s=0;for(const d of Object.keys(by).sort().reverse()){if(by[d])s++;else if(d!==TODAY)break}
   const p=base.length?Math.round(100*n/base.length):0;
   return `<div class="stat"><span class="tag" style="--h:${hue(t)}">${esc(t)}</span><progress max="100" value="${p}"></progress><span>${p}%, серия: ${s}</span></div>`}).join('')||'<p class="meta">Пока нет данных.</p>';
- $('all').innerHTML=[...new Set(S.lessons.filter(l=>!l.arch).map(l=>l.tag))].sort((a,b)=>a.localeCompare(b,'ru')).map(t=>`<div class="grp" style="--h:${hue(t)}"><span class="tag">${esc(t)}</span>`+S.lessons.filter(l=>!l.arch&&l.tag===t).map(l=>`<div class="task"><div class="body">${esc(l.title)}${l.num?(l.auto?' (автонумерация)':' №'+esc(l.num)):''}<div class="meta">${l.days.length?l.days.map(i=>WD[i]).join(' '):human(l.date)}</div></div><button class="ed" data-l="${l.id}" aria-label="Изменить">✎</button></div>`).join('')+'</div>').join('')||'<p class="meta">Уроков пока нет.</p>';
+ $('all').innerHTML=[...new Set(S.lessons.filter(l=>!l.arch).map(l=>l.tag))].sort((a,b)=>a.localeCompare(b,'ru')).map(t=>`<div class="grp" style="--h:${hue(t)}"><span class="tag">${esc(t)}</span>`+S.lessons.filter(l=>!l.arch&&l.tag===t).map(l=>`<div class="task"><div class="body">${esc(l.title)}${l.num?(l.auto?' (автонумерация)':' №'+esc(l.num)):''}<div class="meta">${l.days.length?l.days.map(i=>WD[i]).join(' '):human(l.date)}${tm(l)?', '+tm(l):''}</div></div><button class="ed" data-l="${l.id}" aria-label="Изменить">✎</button></div>`).join('')+'</div>').join('')||'<p class="meta">Уроков пока нет.</p>';
 }
 
 let tagF='';
@@ -314,8 +316,9 @@ function week(){
  let h=`<div class="bar" style="margin:0 0 8px"><button data-wk="-7" aria-label="Предыдущая неделя">‹</button><b>${f(wk)} – ${f(add(wk,6))}</b><button data-wk="7" aria-label="Следующая неделя">›</button><span class="sp"></span><button data-wk="0">Эта неделя</button></div><div class="week">`;
  for(let i=0;i<7;i++){const d=add(wk,i);
   const list=S.lessons.filter(l=>(!tagF||l.tag===tagF)&&(d in l.occ||(!l.arch&&d>TODAY&&d>l.gen&&matches(l,d)&&!(l.total&&l.filled>=l.total))));
+  list.sort((a,b)=>(a.start||'99').localeCompare(b.start||'99'));
   h+=`<div class="wday ${d===TODAY?'today':''}"><b>${WD[i]} ${+d.slice(8)}</b><div>`+(list.map(l=>{const done=l.occ[d],n=numFor(l,d),box=d in l.occ&&d<=TODAY;
-   return `<label class="wl ${done?'done':''}" style="--h:${hue(l.tag)}">${box?`<input type="checkbox" data-o="${l.id}|${d}" ${done?'checked':''}>`:''}<span><span class="t">${esc(l.title)}${n?' №'+esc(n):''}</span><br><span class="tag">${esc(l.tag)}</span>${!done&&d<TODAY?' <small class="late">не пройден</small>':''}</span></label>`}).join('')||'<span class="meta">—</span>')+'</div></div>';
+   return `<label class="wl ${done?'done':''}" style="--h:${hue(l.tag)}">${box?`<input type="checkbox" data-o="${l.id}|${d}" ${done?'checked':''}>`:''}<span><span class="t">${esc(l.title)}${n?' №'+esc(n):''}</span>${tm(l)?`<br><small>${tm(l)}</small>`:''}<br><span class="tag">${esc(l.tag)}</span>${!done&&d<TODAY?' <small class="late">не пройден</small>':''}</span></label>`}).join('')||'<span class="meta">—</span>')+'</div></div>';
  }
  $('week').innerHTML=h+'</div>';
 }
@@ -341,9 +344,9 @@ function lessonForm(l){
  const cur=l&&curDate(l),shown=String((l&&(l.auto?numFor(l,cur):l.num))??'');
  modal(`<label>Задача<input name="t" required placeholder="Посмотреть видео" value="${esc(l?.title)}"></label><label>Тег<input name="tag" required list="tags" placeholder="арабский" value="${esc(l?.tag)}"></label><datalist id="tags">${tags.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
  <p>Повторять по дням (ничего не выбрано = разовый урок)</p><div class="days">${WD.map((w,i)=>`<label>${w}<br><input type="checkbox" name="d${i}" ${l?.days.includes(i)?'checked':''}></label>`).join('')}</div>
- <label>Дата разового урока или начало повторов<input type="date" name="date" required value="${l?.date||TODAY}"></label><label>Номер урока<input name="num" inputmode="numeric" value="${esc(shown)}"></label><label><input type="checkbox" name="auto" ${l?.auto?'checked':''}> Автоматическая нумерация: каждое следующее занятие получает следующий номер</label><label>Ссылка<input name="url" type="url" placeholder="https://" value="${esc(l?.url)}"></label><label>Описание<input name="desc" value="${esc(l?.desc)}"></label>
+ <label>Дата разового урока или начало повторов<input type="date" name="date" required value="${l?.date||TODAY}"></label><div class="two"><label>Начало<input type="time" name="start" value="${l?.start||''}"></label><label>Окончание<input type="time" name="end" value="${l?.end||''}"></label></div><label>Номер урока<input name="num" inputmode="numeric" value="${esc(shown)}"></label><label><input type="checkbox" name="auto" ${l?.auto?'checked':''}> Автоматическая нумерация: каждое следующее занятие получает следующий номер</label><label>Ссылка<input name="url" type="url" placeholder="https://" value="${esc(l?.url)}"></label><label>Описание<input name="desc" value="${esc(l?.desc)}"></label>
  <label>Если это курс, сколько в нём уроков<input name="total" type="number" min="1" max="500" value="${l?.total||''}"></label>`,
-  f=>{const v={title:f.t.value.trim(),tag:f.tag.value.trim(),days:WD.map((_,i)=>i).filter(i=>f['d'+i].checked),date:f.date.value,num:f.num.value.trim(),auto:f.auto.checked,url:f.url.value,desc:f.desc.value,total:+f.total.value||0};
+  f=>{const v={title:f.t.value.trim(),tag:f.tag.value.trim(),days:WD.map((_,i)=>i).filter(i=>f['d'+i].checked),date:f.date.value,num:f.num.value.trim(),start:f.start.value,end:f.end.value,auto:f.auto.checked,url:f.url.value,desc:f.desc.value,total:+f.total.value||0};
    if(!l){S.lessons.push({id:uid(),star:0,filled:0,occ:{},gen:add(v.date,-1),from:v.date,...v});return}
    if(v.auto&&l.auto&&v.num===shown)v.num=l.num;else v.from=cur;
    const changed=v.date!==l.date||v.days.join()!==l.days.join();
